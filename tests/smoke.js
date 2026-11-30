@@ -42,6 +42,10 @@ const TEST_DATA = {
     adName: 'Asha Rani W/o Sh. Test Kumar', adCaste: 'Test', adResident: 'House No. 1, Test Colony', adPO: 'Test', adTehsil: 'Jalandhar-1', adDistt: 'Jalandhar',
     adRemarks: 'Plaintiff.', signName: 'Asha Rani',
   },
+  exemption: {
+    judgeName: 'Ms. Test Kaur', judgeDesig: 'LD. ADDITIONAL SESSIONS JUDGE, JALANDHAR', accName: 'Raj Kumar', caseNo: 'SC/12/2026', firNo: '38/2026', ps: 'Test Nagar',
+    sections: '420, 406 BNS', hearDate: '30.11.2026', reasonDetail: 'fever and severe body ache', place: 'Jalandhar', advName: 'Test Advocate', advName2: 'Advocate Second',
+  },
   bail: {
     judgeName: 'Sh. Test Kumar', judgeDesig: 'CHIEF JUDICIAL MAGISTRATE, JALANDHAR', firNo: '12', firDate: '01.02.2025', ps: 'Test Nagar',
     psDistrict: 'District Jalandhar (Rural)', sections: 'Under Section 22 of NDPS Act, 1985', accName: 'Asha Rani', accRel: 'wife of', accFather: 'Sh. Raj Kumar',
@@ -250,6 +254,38 @@ const pdfInfo = buf => {
     await page.fill('#f_witAge', '35'); await page.waitForTimeout(300); w = await words();
     check(w.includes('Age: 35 years'), "bail: witness table shows the age when the date of birth is not known");
     await page.click('#btnClear'); await page.click('#confirm [data-yes]');
+  }
+
+  // Exemption: every reason, one Legal page, 12 pt as in the file; a long reason → less spacing first, still one page
+  console.log('Exemption');
+  {
+    await page.goto(APP + '#/f/exemption'); await page.waitForSelector('#paper svg');
+    await page.click('#btnClear'); await page.click('#confirm [data-yes]'); await fillTest(page, 'exemption'); await page.waitForTimeout(300);
+    const reasons = await page.$$eval('#f_reason option', o => o.map(x => x.value));
+    check(reasons.length >= 15, `exemption: ${reasons.length} reasons for not coming`);
+    const words = async () => { const w = await dl('#btnWord'); return { x: zipText(w.buf, 'word/document.xml'), t: zipText(w.buf, 'word/document.xml').replace(/<[^>]+>/g, '') }; };
+    let w = await words();
+    check(w.t.includes('is suffering from sudden ill-health (fever and severe body ache)') && w.t.includes('compelling medical reason stated above') && /<w:sz w:val="24"\/>/.test(w.x) && !/<w:sz w:val="2[0-3]"\/>/.test(w.x),
+      'exemption: illness (as in the file), Times 12 pt');
+    check(w.t.includes('(TEST ADVOCATE)') && w.t.includes('(ADVOCATE SECOND)') && w.t.includes('APPLICATION ON BEHALF OF THE ACCUSED RAJ KUMAR'), 'exemption: title and both advocates');
+    let allOne = true;
+    for (const r of reasons) {
+      await page.selectOption('#f_reason', r); await page.waitForTimeout(150);
+      const pp = await dl('#btnPdf'); if (pdfInfo(pp.buf).pages !== 1) allOne = false;
+    }
+    check(allOne && !/⚠/.test(await page.textContent('#count')), 'exemption: every reason makes one Legal page');
+    await page.selectOption('#f_reason', 'death'); await page.selectOption('#f_gender', 'f'); await page.fill('#f_reasonDetail', 'her father'); await page.waitForTimeout(300);
+    w = await words();
+    check(w.t.includes('sudden death in the family of the applicant/accused (her father), and she has to remain present') && w.t.includes('granted to her'), 'exemption: death in the family, she / her');
+    await page.selectOption('#f_reason', 'other');
+    await page.fill('#f_reasonDetail', 'the applicant had to go to his native village to look after his aged parents and the land, which could not be postponed, '.repeat(10)); await page.waitForTimeout(400);
+    const lp = await dl('#btnPdf'); w = await words();
+    check(pdfInfo(lp.buf).pages === 1 && !/⚠/.test(await page.textContent('#count')) && w.t.includes('That the applicant had to go'), 'exemption: a very long reason still one page');
+    for (const l of ['pa', 'hi']) {
+      await page.click(`#plangSeg [data-pl="${l}"]`); await page.waitForTimeout(400);
+      const pp = await dl('#btnPdf'); check(pdfInfo(pp.buf).pages === 1, `exemption in ${l}: one page (${pp.name})`);
+    }
+    await page.click('#plangSeg [data-pl="en"]'); await page.click('#btnClear'); await page.click('#confirm [data-yes]');
   }
 
   // List of Documents: numbers are added, and 30 long documents still make one page
