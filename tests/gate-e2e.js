@@ -17,11 +17,12 @@ const fails = [];
 const check = (ok, msg) => { console.log((ok ? '  ok   ' : '  FAIL ') + msg); if (!ok) fails.push(msg); };
 const visible = (p, sel, t = 8000) => p.waitForSelector(sel + ':not([hidden])', { timeout: t }).then(() => true, () => false);
 
-async function open(browser, url, { mobile } = {}) {
+async function open(browser, url, { mobile, fresh } = {}) {
   const ctx = await browser.newContext(mobile
     ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
     : { viewport: { width: 1280, height: 900 } });
   await ctx.route('**/js/config.js', r => r.fulfill({ contentType: 'text/javascript', body: "window.ICF_CONFIG={firebase:{},supportWhatsApp:'919800000000'};" }));
+  if (!fresh) await ctx.addInitScript(() => { try { localStorage.setItem('icf-city-v1', JSON.stringify({ en: 'Jalandhar', district: '' })); } catch (e) { /* ignore */ } });
   const page = await ctx.newPage();
   page.on('pageerror', e => console.log('    pageerror:', e.message));
   page.on('dialog', d => d.accept());
@@ -60,6 +61,18 @@ const tryWrite = (page, fn) => page.evaluate(`(async () => { try { await (${fn})
   await visible(u2.page, '#gLogin');
   await signIn(u2.page, 'u2', 'junior.two@example.com', 'Second Junior');
   check(await visible(u2.page, '#gWait'), 'user 2 also waiting');
+
+  console.log('City is asked once, the first time');
+  {
+    const f = await open(browser, BASE + '?emulator', { fresh: true });
+    await visible(f.page, '#gLogin'); await signIn(f.page, 'own', OWNER, 'Owner');
+    check(await visible(f.page, '.citypick', 6000), 'first open: "Choose your city" appears');
+    await f.page.click('.citypick [data-city="Amritsar"]'); await f.page.waitForTimeout(300);
+    await f.page.reload(); await visible(f.page, '#home');
+    await f.page.waitForTimeout(1200);
+    check(!(await f.page.isVisible('.citypick')) && (await f.page.textContent('#btnCity')).includes('Amritsar'), 'then not again; the city is kept');
+    await f.ctx.close();
+  }
 
   console.log('Owner');
   const ad = await open(browser, BASE + '?emulator');

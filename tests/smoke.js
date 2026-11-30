@@ -291,6 +291,47 @@ const pdfInfo = buf => {
     await page.click('#plangSeg [data-pl="en"]'); await page.click('#btnClear'); await page.click('#confirm [data-yes]');
   }
 
+  // City (📍): picked once, then filled into the forms — courts, place, district, police district
+  console.log('City');
+  {
+    await page.goto(APP + '#/'); await page.waitForSelector('#formList .card');
+    check((await page.textContent('#btnCity')).includes('Jalandhar'), 'city: Jalandhar until another is chosen');
+    await page.click('#btnCity'); await page.waitForSelector('.citypick');
+    const n = await page.$$eval('.citypick [data-city]', b => b.length);
+    await page.fill('.citysearch', 'ludh'); await page.waitForTimeout(100);
+    const shown = await page.$$eval('.citypick [data-city]', b => b.filter(x => !x.hidden).map(x => x.dataset.city));
+    check(n >= 60 && shown.includes('Ludhiana') && !shown.includes('Amritsar'), `city: ${n} cities (23 districts + sub-division towns), search works`);
+    await page.click('.citypick [data-city="Ludhiana"]'); await page.waitForTimeout(300);
+    check((await page.textContent('#btnCity')).includes('Ludhiana') && (await page.textContent('#formList')).includes('District Courts, Ludhiana'), 'city: Ludhiana on the home screen');
+    await page.goto(APP + '#/f/exemption'); await page.waitForSelector('#paper svg');
+    await page.click('#btnClear'); await page.click('#confirm [data-yes]'); await page.goto(APP + '#/'); await page.goto(APP + '#/f/exemption'); await page.waitForTimeout(500);
+    const judges = await page.$$eval('#f_judgeDesig option', o => o.map(x => x.value));
+    check(judges.includes('LD. CHIEF JUDICIAL MAGISTRATE, LUDHIANA') && !judges.some(j => /JALANDHAR/.test(j)) && await page.$eval('#f_place', e => e.value) === 'Ludhiana',
+      'city: Exemption court list and Place in Ludhiana');
+    await page.selectOption('#f_judgeDesig', 'LD. CHIEF JUDICIAL MAGISTRATE, LUDHIANA'); await page.waitForTimeout(300);
+    check(/LUDHIANA/.test(await page.innerHTML('#paper')), 'city: printed on the form');
+    await page.click('#btnClear'); await page.click('#confirm [data-yes]');
+    await page.goto(APP + '#/f/bail'); await page.waitForSelector('#paper svg');
+    let pd = await page.$$eval('#f_psDistrict option', o => o.map(x => x.value));
+    check(pd.includes('District Ludhiana (Rural)') && pd.includes('Commissionerate Ludhiana'), 'city: police district Ludhiana (with commissionerate)');
+    await page.goto(APP + '#/'); await page.click('#btnCity'); await page.waitForSelector('.citypick');
+    await page.click('.citypick [data-city="Phillaur"]'); await page.waitForTimeout(300);
+    await page.goto(APP + '#/f/bail'); await page.waitForSelector('#paper svg');
+    pd = await page.$$eval('#f_psDistrict option', o => o.map(x => x.value));
+    const bj = await page.$$eval('#f_judgeDesig option', o => o.map(x => x.value));
+    check(pd.includes('District Jalandhar (Rural)') && !pd.some(x => /Commissionerate/.test(x)) && bj.includes('JUDICIAL MAGISTRATE FIRST CLASS, PHILLAUR'), 'city: a sub-division town (Phillaur) — its courts, and District Jalandhar for the police');
+    await page.goto(APP + '#/f/nakal'); await page.waitForSelector('#paper svg');
+    await page.click('#btnClear'); await page.click('#confirm [data-yes]'); await page.goto(APP + '#/'); await page.goto(APP + '#/f/nakal'); await page.waitForTimeout(400);
+    check(await page.$eval('#f_aDistrict', e => e.value) === 'Jalandhar', "city: Nakal applicant's district = the town's district");
+    await page.click('#btnClear'); await page.click('#confirm [data-yes]');
+    await page.goto(APP + '#/'); await page.click('#btnCity'); await page.waitForSelector('.citypick');
+    await page.fill('.cityown', 'test nagar'); await page.click('[data-city-own]'); await page.waitForTimeout(200);
+    check((await page.textContent('#btnCity')).includes('Test Nagar'), 'city: another city can be typed');
+    await page.evaluate(() => CF.loc.set('Jalandhar'));
+    await page.goto(APP + '#/f/exemption'); await page.click('#btnClear'); await page.click('#confirm [data-yes]');
+    await page.goto(APP + '#/f/bail'); await page.click('#btnClear'); await page.click('#confirm [data-yes]');
+  }
+
   // List of Documents: numbers are added, and 30 long documents still make one page
   await page.goto(APP + '#/f/listdocs'); await page.waitForSelector('#paper svg');
   check(/>1\.<\/text>/.test(await page.innerHTML('#paper')) && /Copy of Aadhaar Card/.test(await page.innerHTML('#paper')), 'list: documents are numbered 1., 2., …');

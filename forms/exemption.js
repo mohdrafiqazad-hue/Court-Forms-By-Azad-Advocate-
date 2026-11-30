@@ -168,7 +168,7 @@
       hint: 'Printed in brackets after the reason — e.g. fever and severe body ache · his father · at Delhi. For "Other", write the whole para.' },
 
     { group: 'Signature' },
-    { key: 'place', label: 'Place', type: 'text', placeholder: 'e.g. Jalandhar' },
+    { key: 'place', label: 'Place', type: 'text', placeholder: 'e.g. Jalandhar', city: 'town' },
   ].concat(ADV);
 
   const TR = K.withTR({

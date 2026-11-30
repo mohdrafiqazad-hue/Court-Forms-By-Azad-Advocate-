@@ -19,7 +19,7 @@
     { key: 'firNo', label: 'FIR No.', type: 'text', placeholder: 'e.g. 78' },
     { key: 'firDate', label: 'FIR date', type: 'text', placeholder: 'DD.MM.YYYY' },
     { key: 'ps', label: 'Police Station', type: 'text', placeholder: 'e.g. Phillaur' },
-    { key: 'psDistrict', label: 'District (of the police station)', type: 'pick', optionsAsIs: true, hint: 'Pick from the list, or choose Other and type it',
+    { key: 'psDistrict', label: 'District (of the police station)', type: 'pick', optionsAsIs: true, cityDistrict: true, hint: 'Pick from the list, or choose Other and type it',
       options: K.opts('Select the district', ['District Jalandhar (Rural)', 'Commissionerate Jalandhar']) },
     { key: 'sections', label: 'Sections and Act', type: 'text', placeholder: 'e.g. Under Section 22 of NDPS Act, 1985' },
 
@@ -64,7 +64,7 @@
     { key: 'jbDetails', label: 'Details (lines below it)', type: 'area', rows: 3,
       placeholder: 'Khewat No. …, out of total Rakba …\nSituated at Village …, Tehsil …\nDistt. … (Jama Bandi for the year …)', hint: 'Each line prints as a line' },
     { key: 'verDate', label: 'Date of verification', type: 'text', placeholder: 'DD.MM.YYYY', today: true },
-    { key: 'verPlace', label: 'Place of verification', type: 'text', placeholder: 'e.g. Jalandhar' },
+    { key: 'verPlace', label: 'Place of verification', type: 'text', placeholder: 'e.g. Jalandhar', city: 'town' },
     { key: 'copies', label: 'Bail Bond pages', type: 'choice', setting: true,
       options: [['', 'Two — first and last page, as in the file'], ['1', 'One — first page only']] },
   ].concat(K.ADVOCATE);

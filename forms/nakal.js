@@ -40,7 +40,7 @@
     { key: 'aPO', profile: true, label: 'Post Office', type: 'text' },
     { key: 'aPS', profile: true, label: 'Police Station', type: 'text' },
     { key: 'aTehsil', profile: true, label: 'Tehsil', type: 'text' },
-    { key: 'aDistrict', profile: true, label: 'District', type: 'text' },
+    { key: 'aDistrict', profile: true, label: 'District', type: 'text', city: 'district' },
     { key: 'aScribe', profile: true, label: 'Signature of Scribe', type: 'text' },
   ];
 

@@ -31,6 +31,9 @@
       if (s) { data = s.data || {}; if (f.orientations.includes(s.orient)) orient = s.orient; caseId = s.caseId || null; if (E.PRINT_LANGS.includes(s.plang)) plang = s.plang; }
     } catch (e) { /* storage unavailable */ }
     if (!langsOf(f).includes(plang)) plang = langsOf(f)[0];
+    // fields that start with the user's city (city: 'town' | 'district'), when still empty
+    const c = CF.loc.get();
+    f.fields.forEach(x => { if (x.city && !String(data[x.key] || '').trim()) data[x.key] = x.city === 'district' ? c.district.en : c.en; });
     if (caseId && !S.cases.get(caseId)) caseId = null; // case was deleted
   }
   const save = () => { try { localStorage.setItem(storeKey(form), JSON.stringify({ data, orient, caseId, plang })); } catch (e) { /* ignore */ } };
@@ -43,7 +46,8 @@
     $('#formView').hidden = true; $('#home').hidden = false;
     document.title = 'i Court Forms';
     $('#formList').innerHTML = CF.forms.map(f =>
-      `<a class="card" href="#/f/${f.id}"><span class="ic">${ICON_DOC}</span><span class="card-body"><strong>${escH(ft(f, f.name))}</strong><span>${escH(ft(f, f.desc))}</span><em>${escH(ft(f, f.court))}</em></span>${ICON_CHEV}</a>`).join('');
+      `<a class="card" href="#/f/${f.id}"><span class="ic">${ICON_DOC}</span><span class="card-body"><strong>${escH(ft(f, f.name))}</strong><span>${escH(ft(f, f.desc))}</span><em>${escH(CF.loc.swap(ft(f, f.court), true))}</em></span>${ICON_CHEV}</a>`).join('');
+    paintCity();
     const have = new Set(CF.forms.map(f => f.name.toLowerCase()));
     $('#planned').innerHTML = PLANNED.filter(n => !have.has(n.toLowerCase())).map(n => `<li>${ICON_DOC}<span>${escH(t(n))}</span><em>${escH(t('soon'))}</em></li>`).join('');
     paintHomeCases();
@@ -71,7 +75,7 @@
     const f = form;
     document.title = ft(f, f.name) + ' — i Court Forms';
     $('#fTitle').textContent = ft(f, f.name);
-    $('#fSub').textContent = ft(f, f.desc) + ' · ' + ft(f, f.court);
+    $('#fSub').textContent = ft(f, f.desc) + ' · ' + CF.loc.swap(ft(f, f.court), true);
     $('#orientSeg').innerHTML = f.orientations.map(o => `<button type="button" data-o="${o}">${escH(t(o))}</button>`).join('');
     $('#orientSeg').hidden = f.orientations.length < 2;
     $('#plangSeg').setAttribute('aria-label', t('printLang')); $('#plangSeg').title = t('printLang');
@@ -97,18 +101,18 @@
       }
       const id = 'f_' + f.key;
       const today = f.today ? `<button type="button" class="linkbtn" data-today="${f.key}">${escH(t('today'))}</button>` : '';
-      const label = ft(form, f.label);
+      const label = CF.loc.swap(ft(form, f.label));
       const orig = !en && label !== f.label ? `<small class="en-label">${escH(f.label)}</small>` : '';
       html += `<label class="fld" for="${id}"><span>${escH(label)}${today}</span>${orig}`;
-      if (f.type === 'choice') html += `<select id="${id}" data-k="${f.key}">${f.options.map(o => `<option value="${escH(o[0])}">${escH(ft(form, o[1]))}</option>`).join('')}</select>`;
-      else if (f.type === 'pick') html += `<select id="${id}" data-pick="${f.key}">${f.options.map(o => `<option value="${escH(o[0])}">${escH(ft(form, o[1]))}</option>`).join('')}<option value="${OWN}">${escH(t('pickOwn'))}</option></select>`
+      if (f.type === 'choice') html += `<select id="${id}" data-k="${f.key}">${optsOf(f).map(o => `<option value="${escH(o[0])}">${escH(ft(form, o[1]))}</option>`).join('')}</select>`;
+      else if (f.type === 'pick') html += `<select id="${id}" data-pick="${f.key}">${optsOf(f).map(o => `<option value="${escH(o[0])}">${escH(ft(form, o[1]))}</option>`).join('')}<option value="${OWN}">${escH(t('pickOwn'))}</option></select>`
         + `<textarea id="${id}_own" class="own" data-k="${f.key}" rows="1" placeholder="${escH(t('pickOwnPh'))}" autocapitalize="sentences" hidden></textarea>`;
       else if (f.type === 'photo') html += `<span class="photo-fld" data-photo="${f.key}" id="${id}"><img alt="" hidden>`
         + `<span class="ph-btns"><button type="button" class="btn sm" data-photo-cam>📷 ${escH(t('photoCam'))}</button><button type="button" class="btn sm" data-photo-gal>🖼 ${escH(t('photoGal'))}</button>`
         + `<button type="button" class="btn sm" data-photo-del hidden>${escH(t('photoDel'))}</button></span></span>`;
       else if (f.type === 'area') html += `<textarea id="${id}" data-k="${f.key}" rows="${f.rows || 2}" autocapitalize="sentences"></textarea>`;
-      else html += `<input id="${id}" data-k="${f.key}" type="text" placeholder="${escH(f.placeholder || '')}" autocapitalize="words">`;
-      if (f.hint) html += `<small>${escH(ft(form, f.hint))}</small>`;
+      else html += `<input id="${id}" data-k="${f.key}" type="text" placeholder="${escH(CF.loc.swap(f.placeholder || ''))}" autocapitalize="words">`;
+      if (f.hint) html += `<small>${escH(CF.loc.swap(ft(form, f.hint)))}</small>`;
       html += `</label>`;
       if (f.type !== 'choice' && f.type !== 'pick' && f.type !== 'photo') html += `<div class="recent" data-recent="${f.key}" hidden></div>`;
     }
@@ -133,11 +137,13 @@
       if (f.type === 'photo') CF.capture.paintPhoto(el, data[f.key]); else if (f.type === 'pick') setPick(f, el); else setVal(el, data[f.key]);
     }
   }
+  // A list's options with the user's city in them (js/location.js: Jalandhar → the chosen city)
+  const optsOf = f => CF.loc.opts(f.options, f.cityDistrict);
   // A pick list: a listed value selects it; anything else is "Other" with the text in the box below
   const OWN = '\u2026own';
   function setPick(f, el, own) {
     const v = String(data[f.key] || ''); const box = document.getElementById(el.id + '_own');
-    const listed = !own && f.options.some(o => o[0] === v);
+    const listed = !own && optsOf(f).some(o => o[0] === v);
     el.value = listed ? v : OWN; box.hidden = listed; if (!listed) box.value = v;
   }
   // Set an input's value; a list keeps an older value that is not one of its options (e.g. a nature typed before the list)
@@ -617,9 +623,19 @@
 
   // The gate (js/gate.js) calls showApp() once the user is signed in with an active membership.
   let started = false;
-  CF.showApp = () => { if (!started) { started = true; init(); } else { form = null; route(); } };
+  CF.showApp = () => {
+    if (!started) { started = true; init(); } else { form = null; route(); }
+    if (CF.gated && !CF.loc.chosen()) setTimeout(() => { if (!CF.locked && !CF.loc.chosen()) CF.loc.open(true); }, 700);   // first time: which city?
+  };
   CF.hideApp = () => { form = null; $('#home').hidden = true; $('#formView').hidden = true; if (CF.team) CF.team.hide(); };
   CF.toast = toast; CF.confirmBox = confirmBox;
+  CF.openSheet = (title, html) => openSheet(title, html); CF.closeSheet = () => closeSheet();
+  // the 📍 city button on the home screen; ask for the city the first time the app opens
+  function paintCity() {
+    const c = CF.loc.get(), b = $('#btnCity');
+    if (b) b.querySelector('span').textContent = CF.i18n.lang === 'pa' ? c.pa : CF.i18n.lang === 'hi' ? c.hi : c.en;
+  }
+  CF.loc.onChange(() => { if (form) paintForm(); else if (!CF.locked && !$('#home').hidden) showHome(); paintCity(); });
   // for js/capture.js: the open form, and setting values as if typed (saved, shown, printed)
   CF.formApi = {
     form: () => form,
