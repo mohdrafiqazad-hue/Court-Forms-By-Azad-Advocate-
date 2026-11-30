@@ -41,6 +41,9 @@
   }
   function unlock(m) {
     if (CF.act) CF.act.who({ ...m, kind: 'member' });
+    // Word files only for the owner / admins; approved members download PDF only
+    CF.canWord = !!m.admin;
+    document.body.classList.toggle('pdf-only', !m.admin);
     renderAcct(m);
     if (!CF.locked) return;
     CF.locked = false;

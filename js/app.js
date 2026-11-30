@@ -551,7 +551,7 @@
     setZoom(false);
     document.querySelectorAll('.tabs [data-tab]').forEach(b => b.addEventListener('click', () => { setTab(b.dataset.tab); window.scrollTo(0, 0); }));
 
-    $('#btnWord').addEventListener('click', e => busy(e.currentTarget, async () => { track('word'); remember(); await E.loadFonts(); return saveFile(base() + '.docx', await makeDocx()); }, t('wordFail')));
+    $('#btnWord').addEventListener('click', e => busy(e.currentTarget, async () => { if (CF.gated && !CF.canWord) return; track('word'); remember(); await E.loadFonts(); return saveFile(base() + '.docx', await makeDocx()); }, t('wordFail')));
     $('#btnPdf').addEventListener('click', e => busy(e.currentTarget, async () => { track('pdf'); remember(); await E.loadFonts(); return saveFile(base() + '.pdf', await makePdf()); }, t('pdfFail')));
     $('#btnShare').hidden = !canShareFiles;
     $('#btnShare').addEventListener('click', e => busy(e.currentTarget, async () => {

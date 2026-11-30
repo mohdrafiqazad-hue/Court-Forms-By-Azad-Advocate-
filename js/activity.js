@@ -38,7 +38,7 @@
   const persist = () => lsSet(KEY, off ? null : JSON.stringify(Q));
   let me = undefined;           // undefined = not known yet; { uid: '' } = not signed in
   let cur = null;               // the current visit
-  let hiddenAt = 0, timer = 0, sending = false;
+  let hiddenAt = 0, timer = 0, sending = false, run = 0;
 
   function newVisit(why) {
     const now = Date.now();
@@ -62,6 +62,8 @@
     me = m ? { uid: m.uid, name: String(m.name || '').slice(0, 100), email: m.email || '', kind: m.kind || 'member' } : { uid: '', name: '', email: '', kind: 'guest' };
     if (cur && cur.uid === null) cur.uid = me.uid;           // the visit started before we knew who it was
     else if (cur && cur.uid !== me.uid) newVisit(me.uid ? 'signin' : 'signout');
+    // signed in / out: a write still on its way for the other account must not hold this one up
+    if (prev && prev.uid !== me.uid) { run++; sending = false; }
     if (!prev || prev.uid !== me.uid || prev.kind !== me.kind) { persist(); send(); }
   }
 
@@ -72,6 +74,7 @@
     const uid = auth.currentUser ? auth.currentUser.uid : '';
     if (uid !== me.uid) return;                               // sign-in state still settling; sent later
     sending = true;
+    const mine = ++run;
     const FV = firebase.firestore.FieldValue;
     try {
       for (const v of Q.s.slice()) {
@@ -98,6 +101,7 @@
       Q.s = Q.s.filter(v => v === cur || (v.ev.length && v.start > old));
       persist();
     } catch (e) { /* offline or busy — stays on the device, tried again later */ }
+    if (mine !== run) return;                                 // the account changed meanwhile: that send carries on
     sending = false;
     if (Q.s.some(v => v.ev.length && v.uid === me.uid)) timer = setTimeout(send, 30000);
   }

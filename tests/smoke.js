@@ -268,6 +268,9 @@ const pdfInfo = buf => {
     check(w.t.includes('is suffering from sudden ill-health (fever and severe body ache)') && w.t.includes('compelling medical reason stated above') && /<w:sz w:val="24"\/>/.test(w.x) && !/<w:sz w:val="2[0-3]"\/>/.test(w.x),
       'exemption: illness (as in the file), Times 12 pt');
     check(w.t.includes('(TEST ADVOCATE)') && w.t.includes('(ADVOCATE SECOND)') && w.t.includes('APPLICATION ON BEHALF OF THE ACCUSED RAJ KUMAR'), 'exemption: title and both advocates');
+    check(w.t.includes('Case No.: SC/12/2026'), 'exemption: case number printed when filled');
+    await page.fill('#f_caseNo', ''); await page.waitForTimeout(300); w = await words();
+    check(!w.t.includes('Case No.') && w.t.includes('FIR No.: 38/2026') && !/Case No/.test(await page.innerHTML('#paper')), 'exemption: no case number → no Case No. line (PDF, Word, preview)');
     let allOne = true;
     for (const r of reasons) {
       await page.selectOption('#f_reason', r); await page.waitForTimeout(150);

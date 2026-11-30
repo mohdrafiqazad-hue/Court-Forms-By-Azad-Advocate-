@@ -431,3 +431,6 @@ button.item { width: 100%; font: inherit; color: inherit; text-align: left; curs
 .photo-fld { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .photo-fld img { width: 82px; height: 100px; object-fit: cover; border: 1.5px solid var(--ink); border-radius: 4px; background: #fff; }
 .ph-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* approved members: PDF only (Word for the owner / admins — gate.js sets body.pdf-only) */
+body.pdf-only #btnWord { display: none !important; }

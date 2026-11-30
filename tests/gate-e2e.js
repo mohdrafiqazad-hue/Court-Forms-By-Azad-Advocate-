@@ -85,6 +85,13 @@ const tryWrite = (page, fn) => page.evaluate(`(async () => { try { await (${fn})
   check(await u1.page.isHidden('#teamView'), 'approved (non-owner) user cannot open the Team screen');
   await u1.page.goto(BASE + '?emulator#/');
 
+  await u1.page.click('#formList .card'); await visible(u1.page, '#formView');
+  check(await u1.page.isHidden('#btnWord') && await u1.page.isVisible('#btnPdf'), 'approved member: PDF only, no Word button');
+  await ad.page.goto(BASE + '?emulator#/f/nakal'); await visible(ad.page, '#formView');
+  check(await ad.page.isVisible('#btnWord') && await ad.page.isVisible('#btnPdf'), 'owner: Word and PDF');
+  await ad.page.goto(BASE + '?emulator#/team'); await visible(ad.page, '#teamView');
+  await u1.page.goto(BASE + '?emulator#/');
+
   console.log('User 1 offline');
   await u1.page.click('#formList .card'); check(await visible(u1.page, '#formView'), 'approved user can open a form');
   await u1.ctx.setOffline(true); await u1.page.reload();
