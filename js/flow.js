@@ -25,7 +25,8 @@
     if (vector) {
       if (!jsp) jsp = new window.jspdf.jsPDF({ unit: 'pt', format: [612, 1008] });
       jsp.setFont('times', r.b && r.i ? 'bolditalic' : r.b ? 'bold' : r.i ? 'italic' : 'normal');
-      return jsp.getStringUnitWidth(text) * r.size;
+      // a letter the PDF's Times does not have (e.g. ₹) is drawn as a small picture: measured on the canvas
+      return E.timesParts(text).reduce((w, s) => w + (s.pic ? E.picWidth(s.text, r.size, r.b, r.i) : jsp.getStringUnitWidth(s.text) * r.size), 0);
     }
     if (!ctx) ctx = document.createElement('canvas').getContext('2d');
     ctx.font = E.cssFont(FAM[r.font || 'serif'], r.size, r.b, r.i);

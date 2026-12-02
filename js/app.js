@@ -8,7 +8,7 @@
   const ft = (f, s) => CF.i18n.ft(f, s); // a form's own words in the chosen language
 
   // Forms the owner plans to add (names only — formats come from the printed forms).
-  const PLANNED = ['Vakalatnama', 'Memo of Appearance', 'Adjournment Application', 'Personal Bond', 'Surety Bond'];
+  const PLANNED = ['Vakalatnama', 'Adjournment Application', 'Personal Bond', 'Surety Bond'];
 
   const ICON_DOC = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M6 2.8h8.2L19 7.6v13.6H6z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M14 2.8v5h5M9 12h7M9 15.5h7M9 19h4"/></svg>';
   const ICON_USER = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg>';

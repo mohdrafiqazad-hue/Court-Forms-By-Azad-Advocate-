@@ -46,6 +46,11 @@ const TEST_DATA = {
     judgeName: 'Ms. Test Kaur', judgeDesig: 'LD. ADDITIONAL SESSIONS JUDGE, JALANDHAR', accName: 'Raj Kumar', caseNo: 'SC/12/2026', firNo: '38/2026', ps: 'Test Nagar',
     sections: '420, 406 BNS', hearDate: '30.11.2026', reasonDetail: 'fever and severe body ache', place: 'Jalandhar', advName: 'Test Advocate', advName2: 'Advocate Second',
   },
+  memo: {
+    judgeName: 'Ms. Test Kaur', judgeDesig: 'JUDICIAL MAGISTRATE FIRST CLASS, JALANDHAR', party1: 'Asha Rani', party2: 'Raj Kumar & Others',
+    caseType: 'COMA - COMPLAINT ACT', caseNo: '1899/2026', date: '02-12-2026', place: 'Jalandhar', advName: 'Test Advocate',
+    advChamber: 'Chamber No. 1, District Courts, Jalandhar', advMobile: '90000-00009',
+  },
   bail: {
     judgeName: 'Sh. Test Kumar', judgeDesig: 'CHIEF JUDICIAL MAGISTRATE, JALANDHAR', firNo: '12', firDate: '01.02.2025', ps: 'Test Nagar',
     psDistrict: 'District Jalandhar (Rural)', sections: 'Under Section 22 of NDPS Act, 1985', accName: 'Asha Rani', accRel: 'wife of', accFather: 'Sh. Raj Kumar',
@@ -291,6 +296,38 @@ const pdfInfo = buf => {
     await page.click('#plangSeg [data-pl="en"]'); await page.click('#btnClear'); await page.click('#confirm [data-yes]');
   }
 
+  // Memo of Appearance: one Legal page; only filled particulars print; all / one / some, he / she, every role
+  console.log('Memo of Appearance');
+  {
+    await page.goto(APP + '#/f/memo'); await page.waitForSelector('#paper svg');
+    await page.click('#btnClear'); await page.click('#confirm [data-yes]'); await page.waitForTimeout(200);
+    const words = async () => { const w = await dl('#btnWord'); const x = zipText(w.buf, 'word/document.xml'); return { x, t: x.replace(/<[^>]+>/g, '') }; };
+    let w = await words(), pp = await dl('#btnPdf');
+    check(pdfInfo(pp.buf).pages === 1 && !/Case No|FIR No|Police Station|Under Sections|Mob\./.test(w.t) && w.t.includes('Affix ₹10 Court Fee Stamp Here.') && w.t.includes('MEMO OF APPEARANCE ON BEHALF OF ALL THE RESPONDENTS'),
+      'memo: blank form — one page, no empty particulars, stamp box, title as in the file');
+    await fillTest(page, 'memo'); await page.waitForTimeout(300);
+    w = await words(); pp = await dl('#btnPdf');
+    check(pdfInfo(pp.buf).pages === 1 && /<w:sz w:val="28"\/>/.test(w.x) && w.t.includes('IN THE COURT OF MS. TEST KAUR, JUDICIAL MAGISTRATE FIRST CLASS, JALANDHAR') && w.t.includes('Case No.: COMA/1899/2026')
+      && w.t.includes('the Respondents have received the notice') && w.t.includes('TEST ADVOCATE') && w.t.includes('Counsel for all the Respondents') && w.t.includes('Mob.: 90000-00009') && !w.t.includes('FIR No.'),
+      'memo: filled — 14 pt, court line, case number, advocate; FIR not filled → not printed');
+    check(pp.buf.length < 400000 && !/<image/.test(await page.innerHTML('#paper')), `memo: English PDF stays text (Times), ₹ as a tiny picture (${pp.buf.length} bytes)`);
+    await page.selectOption('#f_role', 'accused'); await page.selectOption('#f_who', 'one'); await page.selectOption('#f_gender', 'f'); await page.fill('#f_firNo', '38/2026'); await page.waitForTimeout(300);
+    w = await words();
+    check(w.t.includes('ON BEHALF OF THE ACCUSED') && w.t.includes('the Accused has received') && w.t.includes('on her behalf') && w.t.includes('FIR No.: 38/2026'), 'memo: one accused, she → has / her; FIR printed when filled');
+    await page.selectOption('#f_role', 'defendant'); await page.selectOption('#f_who', 'named'); await page.fill('#f_whoText', 'the Defendants No. 1 and 2'); await page.waitForTimeout(300);
+    w = await words();
+    check(w.t.includes('ON BEHALF OF THE DEFENDANTS NO. 1 AND 2') && w.t.includes('the Defendants No. 1 and 2 have received') && w.t.includes('on their behalf'), 'memo: some of them, typed');
+    await page.fill('#f_stampFee', '0'); await page.fill('#f_sections', '420, 406 BNS; '.repeat(8)); await page.fill('#f_ps', 'Test Nagar'); await page.fill('#f_party2', 'Raj Kumar, Sohan Lal, Gopal Das, Hari Das, Test Singh and many others '.repeat(3)); await page.waitForTimeout(400);
+    w = await words(); pp = await dl('#btnPdf');
+    check(pdfInfo(pp.buf).pages === 1 && !/⚠/.test(await page.textContent('#count')) && !w.t.includes('Court Fee Stamp'), 'memo: long particulars still one page; stamp box can be left out');
+    for (const l of ['pa', 'hi']) {
+      await page.click(`#plangSeg [data-pl="${l}"]`); await page.waitForTimeout(400);
+      const p2 = await dl('#btnPdf'), w2 = await dl('#btnWord');
+      check(pdfInfo(p2.buf).pages === 1 && w2.buf.length > 5000, `memo in ${l}: one page (${p2.name})`);
+    }
+    await page.click('#plangSeg [data-pl="en"]'); await page.click('#btnClear'); await page.click('#confirm [data-yes]');
+  }
+
   // City (📍): picked once, then filled into the forms — courts, place, district, police district
   console.log('City');
   {
@@ -305,6 +342,7 @@ const pdfInfo = buf => {
     check((await page.textContent('#btnCity')).includes('Ludhiana') && (await page.textContent('#formList')).includes('District Courts, Ludhiana'), 'city: Ludhiana on the home screen');
     await page.goto(APP + '#/f/exemption'); await page.waitForSelector('#paper svg');
     await page.click('#btnClear'); await page.click('#confirm [data-yes]'); await page.goto(APP + '#/'); await page.goto(APP + '#/f/exemption'); await page.waitForTimeout(500);
+    await page.waitForFunction(() => (document.querySelector('#f_place') || {}).value === 'Ludhiana', null, { timeout: 4000 }).catch(() => {});
     const judges = await page.$$eval('#f_judgeDesig option', o => o.map(x => x.value));
     check(judges.includes('LD. CHIEF JUDICIAL MAGISTRATE, LUDHIANA') && !judges.some(j => /JALANDHAR/.test(j)) && await page.$eval('#f_place', e => e.value) === 'Ludhiana',
       'city: Exemption court list and Place in Ludhiana');
@@ -322,6 +360,7 @@ const pdfInfo = buf => {
     check(pd.includes('District Jalandhar (Rural)') && !pd.some(x => /Commissionerate/.test(x)) && bj.includes('JUDICIAL MAGISTRATE FIRST CLASS, PHILLAUR'), 'city: a sub-division town (Phillaur) — its courts, and District Jalandhar for the police');
     await page.goto(APP + '#/f/nakal'); await page.waitForSelector('#paper svg');
     await page.click('#btnClear'); await page.click('#confirm [data-yes]'); await page.goto(APP + '#/'); await page.goto(APP + '#/f/nakal'); await page.waitForTimeout(400);
+    await page.waitForFunction(() => (document.querySelector('#f_aDistrict') || {}).value === 'Jalandhar', null, { timeout: 4000 }).catch(() => {});
     check(await page.$eval('#f_aDistrict', e => e.value) === 'Jalandhar', "city: Nakal applicant's district = the town's district");
     await page.click('#btnClear'); await page.click('#confirm [data-yes]');
     await page.goto(APP + '#/'); await page.click('#btnCity'); await page.waitForSelector('.citypick');

@@ -203,6 +203,22 @@
     return cv;
   }
 
+  // Letters the PDF's built-in Times cannot draw (e.g. ₹): the vector PDF puts them in as small pictures
+  const NOT_TIMES = /([^\x00-\xFF\u2013\u2014\u2018\u2019\u201C\u201D\u2026\u20AC\u2022]+)/;
+  const timesParts = text => text.split(NOT_TIMES).map((t, i) => ({ text: t, pic: i % 2 === 1 })).filter(s => s.text);
+  let picCtx = null;
+  function picWidth(text, size, bold, italic) {
+    if (!picCtx) picCtx = document.createElement('canvas').getContext('2d');
+    picCtx.font = cssFont(TIMES, size, bold, italic); return picCtx.measureText(text).width;
+  }
+  function picOf(text, size, bold, italic) {
+    const k = 8, w = picWidth(text, size, bold, italic), h = size * 1.4;
+    const cv = document.createElement('canvas'); cv.width = Math.ceil(w * k) + 2; cv.height = Math.ceil(h * k);
+    const x = cv.getContext('2d'); x.scale(k, k); x.font = cssFont(TIMES, size, bold, italic); x.fillStyle = '#000';
+    x.fillText(text, 0, size * 1.05);
+    return { url: cv.toDataURL('image/png'), w: cv.width / k, h, up: size * 1.05, adv: w };
+  }
+
   // pictures on a page (a photo box): loaded once, so the canvas can draw them
   const images = new Map();
   function loadImages(ops) {
@@ -242,7 +258,13 @@
           const [x, y] = tp(o.x, o.y);
           doc.setFont('times', o.bold && o.italic ? 'bolditalic' : o.bold ? 'bold' : o.italic ? 'italic' : 'normal'); doc.setFontSize(o.size);
           const angle = o.angle - (land ? 90 : 0);
-          doc.text(o.text, x, y, angle ? { angle } : undefined);
+          if (!angle && NOT_TIMES.test(o.text)) {     // e.g. ₹: Times letters as text, the rest as small pictures
+            let cx = x;
+            for (const s of timesParts(o.text)) {
+              if (s.pic) { const p = picOf(s.text, o.size, o.bold, o.italic); doc.addImage(p.url, 'PNG', cx, y - p.up, p.w, p.h); cx += p.adv; }
+              else { doc.text(s.text, cx, y); cx += doc.getStringUnitWidth(s.text) * o.size; }
+            }
+          } else doc.text(o.text, x, y, angle ? { angle } : undefined);
         }
       }
     });
@@ -360,5 +382,5 @@
     return D.Packer.toBlob(doc);
   }
 
-  CF.engine = { layout, svg, pdf, docx, loadFonts, fontsReady: () => fontsOk, PRINT_LANGS, canvasPage, TIMES, INDIC, cssFont, loadImages };
+  CF.engine = { layout, svg, pdf, docx, loadFonts, fontsReady: () => fontsOk, PRINT_LANGS, canvasPage, TIMES, INDIC, cssFont, loadImages, timesParts, picWidth };
 })();
