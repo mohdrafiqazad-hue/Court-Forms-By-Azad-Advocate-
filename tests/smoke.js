@@ -328,6 +328,18 @@ const pdfInfo = buf => {
     await page.click('#plangSeg [data-pl="en"]'); await page.click('#btnClear'); await page.click('#confirm [data-yes]');
   }
 
+  // A link from the Claude assistant fills a new draft: #/f/<id>/fill/<base64url JSON>
+  console.log('Fill link (Claude assistant)');
+  {
+    const vals = { party1: 'Asha Rani', role: 'accused', who: 'bogus', caseNo: '12/2026', nothing: 'x', _plang: 'hi' };
+    const b64 = Buffer.from(JSON.stringify(vals), 'utf8').toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    await page.goto(APP + '#/f/memo/fill/' + b64); await page.waitForSelector('#paper svg'); await page.waitForTimeout(400);
+    check(await page.evaluate(() => location.hash) === '#/f/memo' && await page.$eval('#f_party1', e => e.value) === 'Asha Rani' && await page.$eval('#f_role', e => e.value) === 'accused'
+      && await page.$eval('#f_who', e => e.value) === '' && (await page.getAttribute('#plangSeg [data-pl="hi"]', 'aria-pressed')) === 'true',
+      'fill link: values filled (a wrong choice value left out), hash cleaned, printed language set');
+    await page.click('#plangSeg [data-pl="en"]'); await page.click('#btnClear'); await page.click('#confirm [data-yes]');
+  }
+
   // City (📍): picked once, then filled into the forms — courts, place, district, police district
   console.log('City');
   {

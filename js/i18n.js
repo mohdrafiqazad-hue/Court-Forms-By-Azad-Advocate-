@@ -102,6 +102,7 @@
     wordFail: ['Word export failed', 'Word फ़ाइल नहीं बनी', 'Word ਫ਼ਾਈਲ ਨਹੀਂ ਬਣੀ'],
     pdfFail: ['PDF export failed', 'PDF फ़ाइल नहीं बनी', 'PDF ਫ਼ਾਈਲ ਨਹੀਂ ਬਣੀ'],
     shareFail: ['Could not share the PDF', 'PDF भेजी नहीं जा सकी', 'PDF ਭੇਜੀ ਨਹੀਂ ਜਾ ਸਕੀ'],
+    claudeFilled: ['Filled by Claude from your documents. Check every detail before you print.', 'Claude ने आपके दस्तावेज़ों से भरा है। छापने से पहले हर जानकारी जाँच लें।', 'Claude ਨੇ ਤੁਹਾਡੇ ਦਸਤਾਵੇਜ਼ਾਂ ਤੋਂ ਭਰਿਆ ਹੈ। ਛਾਪਣ ਤੋਂ ਪਹਿਲਾਂ ਹਰ ਜਾਣਕਾਰੀ ਜਾਂਚ ਲਓ।'],
     confirmClear: ['Clear every field and start a new form?', 'सभी खाने खाली करके नया फॉर्म शुरू करें?', 'ਸਾਰੇ ਖਾਨੇ ਖਾਲੀ ਕਰਕੇ ਨਵਾਂ ਫ਼ਾਰਮ ਸ਼ੁਰੂ ਕਰਨਾ ਹੈ?'],
     cancel: ['Cancel', 'रद्द करें', 'ਰੱਦ ਕਰੋ'],
     yes: ['Yes', 'हाँ', 'ਹਾਂ'],

@@ -1,0 +1,434 @@
+<title>i Court Forms Sahayak</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+/* Layout: one narrow working column like a court file — 1 form, 2 documents, 3 what to do, then the filled particulars */
+:root {
+  --bg: #f3f5fa; --paper: #ffffff; --ink: #141b2e; --muted: #5b6478; --line: #d9deea;
+  --navy: #13296b; --navy-ink: #ffffff; --gold: #b8892b; --gold-soft: #f6ecd6;
+  --ok: #1f7a4d; --warn: #9a5b00; --warn-soft: #fdf1dc; --bad: #a62c2c;
+  --focus: #3a66e0;
+  --f-head: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --f-body: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1220; --paper: #151c2e; --ink: #e8ecf6; --muted: #9aa4bd; --line: #2a3450;
+  --navy: #8ea8f0; --navy-ink: #0d1220; --gold: #e0b45a; --gold-soft: #2c2616;
+  --ok: #5fcf97; --warn: #f0b562; --warn-soft: #2d2414; --bad: #f08a8a; --focus: #8ea8f0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0d1220; --paper: #151c2e; --ink: #e8ecf6; --muted: #9aa4bd; --line: #2a3450;
+  --navy: #8ea8f0; --navy-ink: #0d1220; --gold: #e0b45a; --gold-soft: #2c2616;
+  --ok: #5fcf97; --warn: #f0b562; --warn-soft: #2d2414; --bad: #f08a8a; --focus: #8ea8f0; color-scheme: dark }
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px }
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px }
+h1, h2 { font-family: var(--f-head); text-wrap: balance; margin: 0; color: var(--ink) }
+h1 { font-size: 1.7rem; line-height: 1.2 }
+h2 { font-size: 1.12rem; display: flex; align-items: center; gap: 10px }
+.step { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font: 700 .8rem/1 var(--f-body); background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold) }
+p { margin: 0 }
+.muted { color: var(--muted) }
+.small { font-size: .85rem }
+
+header.top { display: flex; gap: 14px; align-items: center }
+.mark { flex: none; width: 52px; height: 52px; border-radius: 12px; background: var(--navy); display: grid; place-items: center }
+.mark svg { width: 34px; height: 34px }
+.lede { color: var(--muted); max-width: 60ch }
+
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.chips { display: flex; flex-wrap: wrap; gap: 8px }
+.chip { font: 500 .9rem var(--f-body); border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 40px }
+.chip[aria-pressed="true"] { background: var(--navy); color: var(--navy-ink); border-color: var(--navy) }
+.chip:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
+.formdesc { font-size: .88rem; color: var(--muted) }
+
+.drop { border: 1.5px dashed var(--line); border-radius: var(--r); padding: 22px 14px; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; cursor: pointer; transition: border-color .15s, background .15s }
+.drop.over { border-color: var(--navy); background: var(--gold-soft) }
+.drop b { font-weight: 600 }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none }
+.files { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px }
+.file { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 6px; min-width: 0 }
+.file .th { flex: none; width: 40px; height: 40px; border-radius: 6px; background: var(--gold-soft); color: var(--gold); display: grid; place-items: center; font: 700 .7rem var(--f-body); overflow: hidden }
+.file .th img { width: 100%; height: 100%; object-fit: cover }
+.file .nm { min-width: 0; flex: 1; font-size: .8rem; line-height: 1.3 }
+.file .nm span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.file .nm small { color: var(--muted) }
+.x { flex: none; border: 0; background: none; color: var(--muted); font-size: 1.2rem; width: 32px; height: 32px; border-radius: 6px; cursor: pointer }
+.x:hover { background: var(--bg); color: var(--bad) }
+
+label.lab { font-weight: 600; font-size: .9rem }
+textarea, input[type="text"], select { width: 100%; font: 15px/1.45 var(--f-body); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0 }
+textarea { resize: vertical }
+.examples { display: flex; flex-wrap: wrap; gap: 6px }
+.ex { font: .82rem var(--f-body); border: 0; background: var(--gold-soft); color: var(--ink); border-radius: 6px; padding: 6px 10px; cursor: pointer; text-align: left }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden }
+.seg button { border: 0; background: var(--paper); color: var(--ink); font: 500 .88rem var(--f-body); padding: 8px 14px; cursor: pointer; min-height: 38px }
+.seg button + button { border-left: 1px solid var(--line) }
+.seg button[aria-pressed="true"] { background: var(--navy); color: var(--navy-ink) }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+
+.btn { font: 600 .95rem var(--f-body); border-radius: 8px; padding: 12px 18px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; min-height: 46px; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; justify-content: center }
+.btn.primary { background: var(--navy); color: var(--navy-ink); border-color: var(--navy) }
+.btn.gold { background: var(--gold); color: #1b1404; border-color: var(--gold) }
+.btn[disabled] { opacity: .55; cursor: default }
+.go { width: 100% }
+.status { font-size: .9rem; color: var(--muted); min-height: 1.4em; display: flex; gap: 8px; align-items: center }
+.status.err { color: var(--bad) }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); animation: pulse 1s infinite ease-in-out }
+@keyframes pulse { 50% { opacity: .25 } }
+@media (prefers-reduced-motion: reduce) { .dot { animation: none } }
+
+.notice { border-left: 3px solid var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 10px 12px; font-size: .9rem }
+.notes { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 4px; font-size: .9rem }
+.resulthead { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; justify-content: space-between }
+.badge { font: 600 .75rem var(--f-body); border-radius: 999px; padding: 3px 10px; background: var(--gold-soft); color: var(--ink) }
+.grp { font: 600 .74rem var(--f-body); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); padding-top: 6px; border-top: 1px solid var(--line) }
+.grp:first-child { border-top: 0; padding-top: 0 }
+.fields { display: flex; flex-direction: column; gap: 10px }
+.fld { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 4px 12px; align-items: start }
+.fld label { font-size: .86rem; padding-top: 10px; color: var(--muted) }
+.fld.miss label::after { content: " · nahi mila"; color: var(--warn); font-weight: 600 }
+.fld.miss :is(input, select, textarea) { border-color: var(--warn) }
+.fld.filled :is(input, select, textarea) { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)) }
+@media (max-width: 560px) { .fld { grid-template-columns: 1fr } .fld label { padding-top: 0 } }
+.actions { display: flex; flex-wrap: wrap; gap: 10px }
+.actions .btn { flex: 1 1 200px }
+.draft { white-space: pre-wrap; font: 15px/1.6 'Times New Roman', Times, var(--f-head); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 14px; max-height: 520px; overflow: auto }
+footer { font-size: .8rem; color: var(--muted); text-align: center; max-width: 60ch; margin: 8px auto 0 }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 5 5 12.5h30z" fill="#e0b45a"/><rect x="7" y="14.5" width="26" height="2.4" fill="#e0b45a"/><g fill="#ffffff"><rect x="9" y="18.5" width="3" height="11"/><rect x="15.5" y="18.5" width="3" height="11"/><rect x="21.5" y="18.5" width="3" height="11"/><rect x="28" y="18.5" width="3" height="11"/></g><rect x="6" y="31" width="28" height="3" fill="#e0b45a"/></svg></div>
+    <div>
+      <h1>i Court Forms Sahayak</h1>
+      <p class="lede">Documents daalo, batao kya karna hai. Claude unhe padh kar form ke particulars bhar dega, phir ek tap mein i Court Forms app mein kholo aur PDF / Word lo, bilkul court ke format mein.</p>
+    </div>
+  </header>
+
+  <div class="notice" id="noClaude" hidden>Yeh page Claude se jud kar kaam karta hai. Ise claude.ai par (ya Claude app mein) kholein aur pehli baar pooche toh "Allow" dabayein.</div>
+
+  <section class="card" aria-labelledby="h1s">
+    <h2 id="h1s"><span class="step">1</span>Kaunsa form?</h2>
+    <div class="chips" id="formChips" role="group" aria-label="Form"></div>
+    <p class="formdesc" id="formDesc"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h2s">
+    <h2 id="h2s"><span class="step">2</span>Documents</h2>
+    <label class="drop" id="drop" for="fileIn">
+      <input type="file" id="fileIn" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,.pdf,.docx,.txt,text/plain">
+      <b>Photo, PDF ya Word file yahan daalo</b>
+      <span class="small muted">Tap karke chuno ya yahan kheench kar chhodo · FIR, summons, order, Aadhaar, jamabandi, pichhla form…</span>
+    </label>
+    <div class="files" id="files"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h3s">
+    <h2 id="h3s"><span class="step">3</span>Kya karna hai?</h2>
+    <textarea id="ask" rows="4" placeholder="Jaise: Summons dekh kar Memo of Appearance bana do, sabhi respondents ki taraf se. Agli date 15.01.2027."></textarea>
+    <div class="examples" id="examples"></div>
+    <div class="row">
+      <span class="small muted">Form kis bhasha mein chhape:</span>
+      <div class="seg" id="langSeg" role="group" aria-label="Printed language">
+        <button type="button" data-l="en" aria-pressed="true">English</button><button type="button" data-l="pa" aria-pressed="false">ਪੰਜਾਬੀ</button><button type="button" data-l="hi" aria-pressed="false">हिंदी</button>
+      </div>
+    </div>
+    <button type="button" class="btn primary go" id="btnGo">Claude se bharwao</button>
+    <div class="status" id="status" aria-live="polite"></div>
+  </section>
+
+  <section class="card" id="result" hidden aria-labelledby="hRes">
+    <div class="resulthead">
+      <h2 id="hRes">Bhare hue particulars</h2>
+      <span class="badge" id="resForm"></span>
+    </div>
+    <ul class="notes" id="notes"></ul>
+    <p class="small muted" id="resHint">Har cheez ek baar jaanch lo. Yahan badal bhi sakte ho, phir app mein kholo.</p>
+    <div class="fields" id="fields"></div>
+    <div class="draft" id="draft" hidden></div>
+    <div class="actions" id="actions">
+      <a class="btn gold" id="openApp" href="#" target="_blank" rel="noopener">App mein kholo → PDF / Word</a>
+      <a class="btn" id="openApk" href="#" target="_blank" rel="noopener">Android app (APK) mein kholo</a>
+      <button type="button" class="btn" id="btnCopy">Details copy karo</button>
+      <button type="button" class="btn" id="btnDoc" hidden>Word file (.docx) lo</button>
+    </div>
+    <label class="lab" for="change">Kuch badalna hai?</label>
+    <textarea id="change" rows="2" placeholder="Jaise: accused ka naam Ram Kumar likho, aur date 03.12.2026 kar do"></textarea>
+    <button type="button" class="btn" id="btnChange">Claude se badlwao</button>
+  </section>
+
+  <footer>Documents sirf aapke apne Claude account se Claude ko jaate hain. Yeh page unhe kahin save nahi karta; aakhri bhare hue particulars sirf is device par yaad rehte hain. Claude bhi galti kar sakta hai, court mein dene se pehle har detail jaanch lein.</footer>
+</div>
+
+<script>
+const FORMS = /*SCHEMA*/[];
+const APP = 'https://mohdrafiqazad-hue.github.io/Court-Forms-By-Azad-Advocate-/';
+const APK_SITE = 'https://i-court-forms.web.app/';
+const EXAMPLES = {
+  auto: ['Summons dekh kar Memo of Appearance bana do, sabhi respondents ki taraf se', 'FIR dekh kar aaj ke liye Exemption bhar do, accused bimar hai', 'Is order ki certified copy ke liye Nakal form bhar do'],
+  nakal: ['Is order ki certified copy chahiye, urgent', 'Judgment aur decree sheet dono ki copy ke liye bhar do'],
+  talbana: ['Summons ke liye talbana bhar do, sabhi defendants ke liye'],
+  listdocs: ['Jo documents upload kiye hain unki list bana do, plaintiff ki taraf se'],
+  address: ['Defendant ka address form bhar do, summons ke liye'],
+  bail: ['Bail order aur surety ke Aadhaar / jamabandi se bail bond bhar do'],
+  exemption: ['Accused bimar hai, aaj ke liye exemption bhar do', 'Accused out of station hai, exemption bana do'],
+  memo: ['Sabhi respondents ki taraf se memo of appearance', 'Sirf ek accused (mahila) ki taraf se memo bana do'],
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+let formId = 'auto', lang = 'en', files = [], result = store.get('icf-sahayak-last', null), sample = null, downloads = null, ctl = null;
+const formOf = id => FORMS.find(f => f.id === id);
+
+// ---------------------------------------------------------------- step 1: the form
+function paintForms() {
+  const list = [{ id: 'auto', name: 'Claude khud chune' }].concat(FORMS);
+  $('#formChips').innerHTML = list.map(f => `<button type="button" class="chip" data-f="${esc(f.id)}" aria-pressed="${f.id === formId}">${esc(f.name)}</button>`).join('');
+  const f = formOf(formId);
+  $('#formDesc').textContent = f ? f.desc : 'Documents aur aapki baat se Claude sahi form chunega. Koi form fit na ho toh woh seedha draft likh dega.';
+  $('#examples').innerHTML = (EXAMPLES[formId] || []).map(x => `<button type="button" class="ex">${esc(x)}</button>`).join('');
+  if (f) setLang(f.lang);
+}
+$('#formChips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; formId = b.dataset.f; paintForms(); });
+$('#examples').addEventListener('click', e => { const b = e.target.closest('.ex'); if (!b) return; $('#ask').value = b.textContent; $('#ask').focus(); });
+function setLang(l) { lang = l; document.querySelectorAll('#langSeg [data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === l))); }
+$('#langSeg').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) setLang(b.dataset.l); });
+
+// ---------------------------------------------------------------- step 2: documents
+const loadScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); });
+let pdfReady = null, docxReady = null;
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+function needPdf() { return pdfReady || (pdfReady = loadScript(PDFJS + 'pdf.min.js').then(() => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; })); }
+function needDocx() { return docxReady || (docxReady = loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js')); }
+const canvasBlob = c => new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.86));
+
+async function addFiles(list) {
+  for (const file of list) {
+    const item = { id: Math.random().toString(36).slice(2), name: file.name, kind: '', images: [], text: '', note: 'padh raha hoon…' };
+    files.push(item); paintFiles();
+    try {
+      if (/^image\/(jpeg|png|webp|gif)$/.test(file.type)) { item.kind = 'img'; item.images = [file]; item.thumb = URL.createObjectURL(file); item.note = 'photo'; }
+      else if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+        item.kind = 'pdf'; await needPdf();
+        const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const n = Math.min(pdf.numPages, 12);
+        let text = '';
+        for (let i = 1; i <= n; i++) {
+          item.note = `page ${i} / ${pdf.numPages}`; paintFiles();
+          const page = await pdf.getPage(i);
+          const tc = await page.getTextContent().catch(() => null);
+          if (tc) text += tc.items.map(t => t.str).join(' ').replace(/\s+/g, ' ').trim() + '\n';
+          const vp1 = page.getViewport({ scale: 1 }), scale = Math.min(2.2, 1600 / vp1.width);
+          const vp = page.getViewport({ scale }), c = document.createElement('canvas');
+          c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+          const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+          await page.render({ canvasContext: x, viewport: vp }).promise;
+          item.images.push(await canvasBlob(c));
+          if (i === 1) item.thumb = URL.createObjectURL(item.images[0]);
+        }
+        item.text = text.trim().length > 40 ? text.trim() : '';
+        item.note = `${pdf.numPages} page${pdf.numPages > 1 ? 's' : ''}` + (pdf.numPages > n ? ` (pehle ${n})` : '');
+      } else if (/\.docx$/i.test(file.name)) {
+        item.kind = 'doc'; await needDocx();
+        const r = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+        item.text = r.value.trim(); item.note = 'Word · ' + item.text.length + ' akshar';
+      } else if (file.type === 'text/plain' || /\.txt$/i.test(file.name)) {
+        item.kind = 'txt'; item.text = (await file.text()).trim(); item.note = 'text';
+      } else { item.kind = 'bad'; item.note = 'yeh file nahi padh sakte (photo, PDF, .docx ya .txt daalo)'; }
+    } catch (e) { item.kind = 'bad'; item.note = 'file nahi khuli' + (item.kind === 'pdf' ? ' (PDF par password ho sakta hai)' : ''); }
+    paintFiles();
+  }
+}
+function paintFiles() {
+  $('#files').innerHTML = files.map(f => `<div class="file"><span class="th">${f.thumb ? `<img src="${esc(f.thumb)}" alt="">` : esc({ pdf: 'PDF', doc: 'DOCX', txt: 'TXT', bad: '!' }[f.kind] || '…')}</span>
+    <span class="nm"><span title="${esc(f.name)}">${esc(f.name)}</span><small>${esc(f.note)}</small></span>
+    <button type="button" class="x" data-rm="${esc(f.id)}" aria-label="Hatao ${esc(f.name)}">×</button></div>`).join('');
+}
+$('#files').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; files = files.filter(f => f.id !== b.dataset.rm); paintFiles(); });
+$('#fileIn').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]); });
+
+// ---------------------------------------------------------------- asking Claude
+const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return { dot: `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`, dash: `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}` }; };
+const schemaOf = f => ({ id: f.id, name: f.name, about: f.desc, fields: f.fields });
+function materials(maxImages) {
+  const imgs = [], list = [], texts = [];
+  for (const f of files) {
+    if (f.kind === 'bad') continue;
+    f.images.forEach((b, i) => { if (imgs.length < maxImages) { imgs.push(b); list.push(`Image ${imgs.length}: ${f.name}${f.images.length > 1 ? ' — page ' + (i + 1) : ''}`); } });
+    if (f.text) texts.push(`--- ${f.name} ---\n${f.text.slice(0, 30000)}`);
+  }
+  return { imgs, list, texts };
+}
+const RULES = (d) => `Rules:
+- Take every value from the documents or from the user's words. Never invent a name, number, date, address, section or court. If something is not there, leave that field out, and put its key in "missing" if the form needs it.
+- Write values in English, as they must print on the form: people's names in Title Case as spelt in the document (Punjabi / Hindi names written in English letters), case numbers, FIR numbers, sections and dates exactly as in the documents.
+- A field with "t":"choice" takes exactly one option VALUE (the first item of a pair; "" is the first option). A "pick" field takes one of its options or other text.
+- Dates in the field's own format (its placeholder "p"); else DD.MM.YYYY. A field with "today":1 gets today's date (${d.dot}) unless the user or the documents say another date.
+- "me":1 fields are the advocate's own details (name, chamber, mobile): fill them only when the user gives them. "s":1 fields are settings of the form.
+- An "area" field may hold several lines separated by \\n (e.g. one document per line).
+- "notes": 1 to 4 short notes for the user in simple Hinglish (Roman script): what was unclear, what you assumed, what they must check. No notes about things that went fine.`;
+function promptFill(ask, m) {
+  const d = today(), f = formOf(formId);
+  const head = `You fill court forms of the District Courts in Punjab (India) for the app "i Court Forms". Today is ${d.dot}.
+The user's instruction (may be Hinglish, Hindi or Punjabi): """${ask || '(none — fill what the documents give)'}"""
+${m.list.length ? 'Attached images, in order:\n' + m.list.join('\n') : 'No images attached.'}
+${m.texts.length ? 'Text of the uploaded Word / text / PDF files:\n' + m.texts.join('\n\n') : ''}`;
+  const forms = f ? `Fill THIS form (its fields: k = key, l = label, g = section, t = type, o = options, h = hint, p = placeholder):\n${JSON.stringify(schemaOf(f))}`
+    : `Choose the ONE form below that does what the user wants and fill it (fields: k = key, l = label, g = section, t = type, o = options, h = hint, p = placeholder):\n${JSON.stringify(FORMS.map(schemaOf))}
+If none of these forms fits, set "form" to null and write the document the user asked for in "draft" (plain text, court style, in English unless they ask for another language; leave blanks as ________ for what is not known).`;
+  return `${head}\n\n${forms}\n\n${RULES(d)}\n\nReply with only this JSON:\n{"form": "<form id>" or null, "fields": {"<key>": "<value>"}, "missing": ["<key>"], "notes": ["..."], "draft": "<only when form is null>"}`;
+}
+function promptChange(change, m) {
+  const d = today(), f = formOf(result.form);
+  return `You fill court forms of the District Courts in Punjab (India) for the app "i Court Forms". Today is ${d.dot}.
+Earlier you filled ${f ? 'the form "' + f.name + '"' : 'a draft'} from the user's documents (attached again: ${m.list.length ? m.list.join('; ') : 'none'}).
+${m.texts.length ? 'Text of the uploaded files:\n' + m.texts.join('\n\n') + '\n' : ''}
+${f ? 'The form\'s fields: ' + JSON.stringify(schemaOf(f)) + '\nThe values now (the user may have edited them):\n' + JSON.stringify(result.fields) : 'The draft now:\n"""' + (result.draft || '') + '"""'}
+
+The user wants this change (Hinglish / Hindi / Punjabi): """${change}"""
+Change only what they ask; keep everything else as it is.
+
+${RULES(d)}
+
+Reply with only this JSON:\n{"form": ${f ? '"' + f.id + '"' : 'null'}, "fields": {"<key>": "<value>"}, "missing": ["<key>"], "notes": ["..."], "draft": "<only when form is null>"}`;
+}
+const ERR = {
+  not_granted: 'Claude ki ijaazat nahi mili. Page ke upar Permissions mein Claude ko Allow karein.',
+  sampling_disabled: 'Is account par Claude yahan se nahi chal sakta.',
+  rate_limited: 'Abhi bahut zyada requests ho gayi hain ya aapki Claude limit poori ho gayi. Thodi der baad dobara try karein.',
+  image_rejected: 'Koi photo nahi chali (bahut badi ya galat type). Doosri photo daalein.',
+  images_unavailable: 'Yahan photo Claude ko nahi bheji ja sakti. Text wali file ya likh kar batayein.',
+  prompt_too_large: 'Documents bahut lambe hain. Kam pages daalein.',
+  refused: 'Claude ne yeh kaam mana kar diya. Baat ko doosre tarike se likhein.',
+  invalid_json: 'Claude ka jawab samajh nahi aaya. Ek baar aur try karein.',
+  session_expired: 'Dobara sign in karein.',
+};
+async function run(kind) {
+  if (!sample) { $('#noClaude').hidden = false; return; }
+  const ask = $('#ask').value.trim(), change = $('#change').value.trim();
+  if (kind === 'fill' && !files.some(f => f.kind !== 'bad' && f.kind) && !ask) { status('Pehle koi document daalo ya likh kar batao kya karna hai.', true); return; }
+  if (kind === 'change' && !change) { $('#change').focus(); return; }
+  if (files.some(f => !f.kind)) { status('Files abhi padh raha hoon, ek second…', false); return; }
+  const lim = await sample.limits().catch(() => null);
+  const maxImg = lim && lim.images ? lim.images.maxCount : 0;
+  const m = materials(maxImg);
+  const skipped = files.reduce((n, f) => n + f.images.length, 0) - m.imgs.length;
+  ctl && ctl.abort(); ctl = new AbortController();
+  busy(true, kind);
+  status('Claude documents padh raha hai… (30 second se 2 minute)', false, true);
+  try {
+    const out = await sample.json(kind === 'fill' ? promptFill(ask, m) : promptChange(change, m), {
+      images: m.imgs.length ? m.imgs : undefined, modelTier: 'complex', signal: ctl.signal, cache: false,
+      onText: () => status('Claude likh raha hai…', false, true),
+    });
+    const id = out && typeof out.form === 'string' && formOf(out.form) ? out.form : null;
+    const clean = {};
+    if (id && out.fields && typeof out.fields === 'object') for (const fl of formOf(id).fields) { const v = out.fields[fl.k]; if (v != null && String(v).trim()) clean[fl.k] = String(v); }
+    result = { form: id, fields: clean, missing: Array.isArray(out.missing) ? out.missing.map(String) : [], notes: Array.isArray(out.notes) ? out.notes.map(String).slice(0, 6) : [], draft: !id && typeof out.draft === 'string' ? out.draft : '', lang };
+    if (skipped > 0) result.notes.push(`${skipped} page / photo Claude ko nahi bheje gaye (ek baar mein ${maxImg} tak hi jaate hain).`);
+    store.set('icf-sahayak-last', result);
+    if (kind === 'change') $('#change').value = '';
+    paintResult(); status(''); $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) {
+    if (e && e.code === 'cancelled') status('Rok diya.');
+    else status(ERR[e && e.code] || 'Kuch gadbad ho gayi. Ek baar aur try karein.', true);
+    if (e && (e.code === 'not_granted' || e.code === 'sampling_disabled')) $('#noClaude').hidden = false;
+  } finally { busy(false); }
+}
+function busy(on, kind) {
+  const go = $('#btnGo'), ch = $('#btnChange');
+  if (on) { (kind === 'change' ? ch : go).textContent = 'Roko'; (kind === 'change' ? ch : go).dataset.stop = '1'; (kind === 'change' ? go : ch).disabled = true; }
+  else { go.textContent = 'Claude se bharwao'; ch.textContent = 'Claude se badlwao'; delete go.dataset.stop; delete ch.dataset.stop; go.disabled = ch.disabled = false; }
+}
+function status(text, err, working) {
+  const s = $('#status'); s.className = 'status' + (err ? ' err' : '');
+  s.innerHTML = (working ? '<span class="dot" aria-hidden="true"></span>' : '') + esc(text);
+}
+$('#btnGo').addEventListener('click', e => { if (e.currentTarget.dataset.stop) { ctl && ctl.abort(); return; } run('fill'); });
+$('#btnChange').addEventListener('click', e => { if (e.currentTarget.dataset.stop) { ctl && ctl.abort(); return; } run('change'); });
+
+// ---------------------------------------------------------------- the result
+const optVal = o => Array.isArray(o) ? o[0] : o, optLab = o => Array.isArray(o) ? o[1] : o;
+function paintResult() {
+  if (!result) { $('#result').hidden = true; return; }
+  $('#result').hidden = false;
+  const f = formOf(result.form);
+  $('#resForm').textContent = f ? f.name : 'Draft';
+  $('#notes').innerHTML = result.notes.map(n => `<li>${esc(n)}</li>`).join('');
+  $('#notes').hidden = !result.notes.length;
+  $('#fields').hidden = !f; $('#draft').hidden = !!f; $('#resHint').hidden = !f;
+  $('#openApp').hidden = $('#openApk').hidden = !f; $('#btnDoc').hidden = !!f || !downloads;
+  if (!f) { $('#draft').textContent = result.draft || '(khali)'; return; }
+  let g = null, html = '';
+  for (const fl of f.fields) {
+    if (fl.g !== g) { g = fl.g; html += `<div class="grp">${esc(g)}</div>`; }
+    const v = result.fields[fl.k] || '', id = 'v_' + fl.k;
+    const miss = !v && result.missing.includes(fl.k);
+    let input;
+    if (fl.t === 'choice') input = `<select id="${id}" data-k="${esc(fl.k)}">${(fl.o || []).map(o => `<option value="${esc(optVal(o))}"${optVal(o) === v ? ' selected' : ''}>${esc(optLab(o))}</option>`).join('')}</select>`;
+    else if (fl.t === 'area') input = `<textarea id="${id}" data-k="${esc(fl.k)}" rows="${Math.min(8, Math.max(2, v.split('\n').length))}">${esc(v)}</textarea>`;
+    else input = `<input type="text" id="${id}" data-k="${esc(fl.k)}" value="${esc(v)}" placeholder="${esc(fl.p || '')}"${fl.t === 'pick' ? ` list="dl_${esc(fl.k)}"` : ''}>${fl.t === 'pick' ? `<datalist id="dl_${esc(fl.k)}">${(fl.o || []).filter(o => optVal(o)).map(o => `<option value="${esc(optVal(o))}"></option>`).join('')}</datalist>` : ''}`;
+    html += `<div class="fld${miss ? ' miss' : v ? ' filled' : ''}"><label for="${id}">${esc(fl.l)}</label>${input}</div>`;
+  }
+  $('#fields').innerHTML = html;
+  paintLinks();
+}
+$('#fields').addEventListener('input', e => {
+  const el = e.target.closest('[data-k]'); if (!el || !result) return;
+  if (el.value.trim()) result.fields[el.dataset.k] = el.value; else delete result.fields[el.dataset.k];
+  el.closest('.fld').className = 'fld' + (el.value ? ' filled' : '');
+  store.set('icf-sahayak-last', result); paintLinks();
+});
+function b64url(s) { const bytes = new TextEncoder().encode(s); let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function paintLinks() {
+  const f = formOf(result.form); if (!f) return;
+  const vals = Object.assign({}, result.fields, { _plang: f.langs.includes(result.lang) ? result.lang : f.lang });
+  const hash = '#/f/' + f.id + '/fill/' + b64url(JSON.stringify(vals));
+  $('#openApp').href = APP + hash; $('#openApk').href = APK_SITE + hash;
+}
+function detailsText() {
+  const f = formOf(result.form);
+  if (!f) return result.draft || '';
+  return f.name + '\n' + f.fields.filter(fl => result.fields[fl.k]).map(fl => {
+    const v = result.fields[fl.k], o = (fl.o || []).find(x => optVal(x) === v);
+    return fl.l + ': ' + (fl.t === 'choice' && o ? optLab(o) : v);
+  }).join('\n');
+}
+$('#btnCopy').addEventListener('click', e => {
+  const b = e.currentTarget, text = detailsText();
+  const done = ok => { b.textContent = ok ? 'Copy ho gaya' : 'Copy nahi hua, text select karke copy karein'; setTimeout(() => { b.textContent = 'Details copy karo'; }, 2200); };
+  try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (err) { done(false); }
+});
+$('#btnDoc').addEventListener('click', async () => {
+  if (!downloads || !result) return;
+  const b = $('#btnDoc'); b.disabled = true;
+  try {
+    if (!window.docx) await loadScript('https://cdn.jsdelivr.net/npm/docx@9.0.2/build/index.umd.js');
+    const D = window.docx;
+    const paras = String(result.draft || '').split('\n').map(line => new D.Paragraph({ spacing: { line: 360 }, children: [new D.TextRun({ text: line, font: 'Times New Roman', size: 28 })] }));
+    const doc = new D.Document({ sections: [{ properties: { page: { size: { width: 12240, height: 20160 }, margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 } } }, children: paras }] });
+    await downloads.save({ filename: 'Draft_iCourtForms.docx', data: await D.Packer.toBlob(doc) });
+  } catch (e) { /* declined or could not load */ } finally { b.disabled = false; }
+});
+
+// ---------------------------------------------------------------- start
+paintForms(); paintFiles(); paintResult();
+(async () => {
+  if (!window.claude || !window.claude.use) { $('#noClaude').hidden = false; return; }
+  sample = await window.claude.use('sample');
+  downloads = await window.claude.use('downloads');
+  if (!sample) $('#noClaude').hidden = false;
+  paintResult();
+})();
+</script>

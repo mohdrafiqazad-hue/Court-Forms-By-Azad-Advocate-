@@ -24,6 +24,47 @@
   const p2 = x => String(x).padStart(2, '0');
   const fmtDate = ms => { const d = new Date(ms); return p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '.' + d.getFullYear(); };
 
+  // A link from the Claude assistant (the "Claude se bharein" artifact): #/f/<id>/fill/<base64url of a JSON
+  // object of field values>. Kept for this tab (also through the sign-in) until that form opens; the long
+  // hash is replaced by #/f/<id> at once. The values only fill a new draft on this device — nothing is sent.
+  const FILL = 'icf-fill-v1';
+  function catchFill() {
+    const m = location.hash.match(/^#\/f\/([\w-]+)\/fill\/([A-Za-z0-9_-]+)/);
+    if (!m) return false;
+    try {
+      const vals = JSON.parse(decodeURIComponent(escape(atob(m[2].replace(/-/g, '+').replace(/_/g, '/')))));
+      if (vals && typeof vals === 'object' && !Array.isArray(vals)) sessionStorage.setItem(FILL, JSON.stringify({ id: m[1], vals }));
+    } catch (e) { /* a broken link: open the form as it is */ }
+    history.replaceState(null, '', location.pathname + location.search + '#/f/' + m[1]);
+    return true;
+  }
+  catchFill();
+  function takeFill(f) {
+    try {
+      const p = JSON.parse(sessionStorage.getItem(FILL) || 'null');
+      if (!p || p.id !== f.id) return null;
+      sessionStorage.removeItem(FILL); return p.vals;
+    } catch (e) { return null; }
+  }
+  // a new draft: the user's own details (My details / the last draft) stay, the rest comes from the link
+  function applyFill(f, vals) {
+    const prof = S.profile.get(), old = data;
+    data = {}; caseId = null;
+    const c = CF.loc.get();
+    f.fields.forEach(x => {
+      if (!x.key) return;
+      if (x.profile) { const keep = String(old[x.key] || prof[x.key] || ''); if (keep.trim()) data[x.key] = keep; }
+      if (x.city) data[x.key] = x.city === 'district' ? c.district.en : c.en;
+      const v = vals[x.key];
+      if (typeof v !== 'string' || !v.trim() || x.type === 'photo') return;
+      if (x.type === 'choice' && !optsOf(x).concat(x.options || []).some(o => (Array.isArray(o) ? o[0] : o) === v)) return;
+      data[x.key] = v.slice(0, 4000);
+    });
+    if (typeof vals._plang === 'string' && langsOf(f).includes(vals._plang)) plang = vals._plang;
+    save();
+    setTimeout(() => toast(t('claudeFilled')), 300);
+  }
+
   function load(f) {
     data = {}; orient = f.defaultOrient || f.orientations[0]; caseId = null; plang = f.defaultLang || 'en';
     try {
@@ -65,6 +106,7 @@
     form = f; load(f);
     if (pendingCase && pendingCase.c.formId === f.id) { useCase(pendingCase.c, pendingCase.copy, true); }
     pendingCase = null;
+    const fill = takeFill(f); if (fill) applyFill(f, fill);
     $('#home').hidden = true; $('#formView').hidden = false;
     setTab('fill'); paintForm();
     window.scrollTo(0, 0);
@@ -581,6 +623,7 @@
 
   let lastScr = '';
   function route() {
+    const caught = catchFill();
     if (CF.locked) return; // the sign-in / approval gate is showing
     if (!$('#sheet').hidden) closeSheet(); // moving to another screen closes an open sheet
     const scr = /^#\/team\b/.test(location.hash) ? 'team' : ((location.hash.match(/^#\/f\/([\w-]+)/) || [])[1] || 'home');
@@ -592,7 +635,8 @@
     if (CF.team) CF.team.hide();
     const m = location.hash.match(/^#\/f\/([\w-]+)/);
     const f = m && CF.forms.find(x => x.id === m[1]);
-    if (f) { if (f !== form) openForm(f); } else showHome();
+    if (f && f === form && caught) { const fill = takeFill(f); if (fill) { applyFill(f, fill); paintForm(); } }   // the same form was open
+    else if (f) { if (f !== form) openForm(f); } else showHome();
   }
 
   // ------------------------------------------------------------ About (also reachable from the sign-in screen)
