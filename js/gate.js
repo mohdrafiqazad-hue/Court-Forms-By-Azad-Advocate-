@@ -119,8 +119,8 @@
   }
 
   // ------------------------------------------------------------ approval (live)
-  let unsubs = [], expiryTimer = 0, offlineTimer = 0;
-  function stopWatch() { unsubs.forEach(u => u()); unsubs = []; clearTimeout(expiryTimer); clearTimeout(offlineTimer); }
+  let unsubs = [], expiryTimer = 0, offlineTimer = 0, watchRun = 0;
+  function stopWatch() { watchRun++; unsubs.forEach(u => u()); unsubs = []; clearTimeout(expiryTimer); clearTimeout(offlineTimer); }
 
   function watch(user) {
     const { db } = CF.fb;
@@ -164,8 +164,18 @@
 
     unsubs.push(db.collection('members').doc(user.uid).onSnapshot(s => { member = s.exists ? s.data() : null; decide(); }, fail));
     // Admin check: only an admin may list everyone's profiles (firestore.rules decides).
-    db.collection('users').limit(1).get()
-      .then(() => { admin = true; decide(); }, e => { admin = false; if (e.code !== 'permission-denied') console.warn('admin check', e.code); decide(); });
+    // Asked again a few times: right after a sign-in (e.g. in the Android app) the first query can go
+    // out before the sign-in reaches the database and be refused — the owner would then miss the Team.
+    const run = watchRun;
+    const checkAdmin = n => db.collection('users').limit(1).get().then(
+      () => { if (run !== watchRun || admin === true) return; admin = true; decide(); },
+      e => {
+        if (run !== watchRun) return;
+        if (e.code !== 'permission-denied') console.warn('admin check', e.code);
+        if (admin === undefined) { admin = false; decide(); }
+        if (n < 3) setTimeout(() => { if (run === watchRun) checkAdmin(n + 1); }, [1500, 4000, 10000][n]);
+      });
+    checkAdmin(0);
     // No answer for a while and no valid cache → probably offline
     offlineTimer = setTimeout(() => { if (member === undefined || admin === undefined) fail({ code: 'timeout' }); }, 12000);
   }
