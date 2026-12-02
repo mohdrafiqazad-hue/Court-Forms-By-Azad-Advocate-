@@ -1,0 +1,101 @@
+# Builds the Android app (APK) of i Court Forms and puts it on the release "android-app":
+#   https://github.com/mohdrafiqazad-hue/Court-Forms-By-Azad-Advocate-/releases/latest/download/i-Court-Forms.apk
+# The APK is a Trusted Web Activity: it opens https://i-court-forms.web.app full screen, so website updates
+# reach the app by themselves. It is rebuilt only when android/ or the icons change (or by hand: Actions →
+# Build Android app → Run workflow). The signing key lives in Firestore (android/ci/signing.mjs), never in the repo.
+# Needs the same secret as deploy.yml: FIREBASE_SERVICE_ACCOUNT.
+name: Build Android app
+
+on:
+  push:
+    branches: [main, ccr-1ddb94dd-s0x9y0]
+    paths: ['android/**', 'icons/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT: i-court-forms
+    steps:
+      - name: Check the deploy key
+        id: key
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::notice::FIREBASE_SERVICE_ACCOUNT secret is not set yet - skipping the APK (see SETUP.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ok == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          gradle-version: '8.9'
+
+      - name: Signing key
+        if: steps.key.outputs.ok == 'true'
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: |
+          cd android/ci
+          npm install --no-audit --no-fund --silent
+          node signing.mjs "$RUNNER_TEMP/sign"
+          echo "::add-mask::$(cat "$RUNNER_TEMP/sign/pass")"
+
+      - name: Build the APK
+        if: steps.key.outputs.ok == 'true'
+        working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/sign/icf.p12
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          export KEYSTORE_PASS="$(cat "$RUNNER_TEMP/sign/pass")"
+          gradle assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/i-Court-Forms.apk"
+          ls -l "$RUNNER_TEMP/i-Court-Forms.apk"
+
+      - name: Publish the APK
+        if: steps.key.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view android-app >/dev/null 2>&1; then
+            gh release create android-app --target "$GITHUB_SHA" --title "i Court Forms - Android app" \
+              --notes "Download i-Court-Forms.apk below and open it on the phone to install (allow 'Install unknown apps' once). The app always opens the latest version of the website, so it updates by itself."
+          fi
+          gh release upload android-app "$RUNNER_TEMP/i-Court-Forms.apk" --clobber
+
+      - uses: actions/upload-artifact@v4
+        if: steps.key.outputs.ok == 'true'
+        with:
+          name: i-Court-Forms-apk
+          path: ${{ runner.temp }}/i-Court-Forms.apk
+
+      - name: Remove the keys
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/sign"

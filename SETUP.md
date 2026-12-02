@@ -70,6 +70,14 @@ App ka main link: **https://mohdrafiqazad-hue.github.io/Court-Forms-By-Azad-Advo
 
 Uske baad har update par `.github/workflows/pages.yml` app ko github.io par apne aap daal deta hai. Database aur login Firebase par hi rehte hain (Madhur Ganga jaisa).
 
+## Step 6c: Android app (APK)
+- Kuch karna nahi padta: GitHub khud APK banata hai (Actions → **Build Android app**) aur yahan rakhta hai:
+  **https://github.com/mohdrafiqazad-hue/Court-Forms-By-Azad-Advocate-/releases/latest/download/i-Court-Forms.apk**
+- Yeh link WhatsApp par bhej sakte hain. Phone par file kholein → "Install unknown apps" ek baar Allow → Install.
+- App hamesha live website (i-court-forms.web.app) kholti hai, isliye form ya app mein jo bhi badlav ho, woh **apne aap** app mein aa jata hai — naya APK dobara install nahi karna.
+- Naya APK sirf naam / logo badalne par banta hai (ya Actions → Build Android app → Run workflow).
+- Phone mein Google Chrome hona chahiye (app Chrome ke andar full screen chalti hai, Google login bhi wahi se).
+
 ## Step 7: Admin (malik)
 Kuch karne ki zaroorat nahi. **`mohdrafiqazad@gmail.com` hamesha admin hai** (ye `firestore.rules` mein likha hai). Is account se:
 - app **bina approval** ke khulti hai, aur home par "Owner · Admin panel" dikhta hai;

@@ -47,6 +47,16 @@ jobs:
         if: steps.key.outputs.ok == 'true'
         run: sed -i "s/^const VERSION = '[^']*';/const VERSION = 'icf-${GITHUB_SHA::8}';/" sw.js && grep "^const VERSION" sw.js
 
+      - name: Android app link (/.well-known/assetlinks.json, so the APK opens full screen)
+        if: steps.key.outputs.ok == 'true'
+        continue-on-error: true
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: |
+          (cd android/ci && npm install --no-audit --no-fund --silent && node signing.mjs "$RUNNER_TEMP/sign")
+          mkdir -p .well-known && cp "$RUNNER_TEMP/sign/assetlinks.json" .well-known/assetlinks.json && cat .well-known/assetlinks.json
+          rm -rf "$RUNNER_TEMP/sign"
+
       - name: Deploy website
         if: steps.key.outputs.ok == 'true'
         env:
@@ -61,4 +71,4 @@ jobs:
 
       - name: Remove the key file
         if: always()
-        run: rm -f "$RUNNER_TEMP/sa.json"
+        run: rm -rf "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/sign"

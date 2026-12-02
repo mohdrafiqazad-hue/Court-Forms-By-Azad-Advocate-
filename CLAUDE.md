@@ -35,6 +35,7 @@ Access (owner's choice, like his Madhur Ganga Minerals app): Google sign-in (Fir
 - `tests/smoke.js` (format), `tests/gate-e2e.js` (sign-in/approval/admin and the Activity log against emulators; clear the emulators' data before a second run).
 - `.github/workflows/pages.yml` — publishes to GitHub Pages on push.
 - `.github/workflows/deploy.yml` — deploys Firebase Hosting + Firestore rules on push.
+- `android/` — the Android app (APK): a Trusted Web Activity (androidbrowserhelper 2.5.0, package `com.icourtforms.app`, AGP 8.5.2, Gradle 8.9, Java 17) that opens `https://i-court-forms.web.app/` full screen in Chrome, so every website update is in the app at once (no new APK needed; rebuild only for a new name / icon / package). `.github/workflows/android.yml` builds it when `android/` or `icons/` change (or by hand) and uploads `i-Court-Forms.apk` to the release `android-app` (link: `…/releases/latest/download/i-Court-Forms.apk`). The signing key is made once by `android/ci/signing.mjs` and kept in Firestore `_ci/android-signing` (no rule allows clients there; only the service account reads it), so every APK has the same key and installs over the old one; deploy.yml writes `/.well-known/assetlinks.json` with its fingerprint (firebase.json no longer ignores dot-folders). No Android SDK in the cloud container (dl.google.com is blocked): the APK can only be built in GitHub Actions.
 - `.nojekyll` — for GitHub Pages, if used.
 
 ## How a form works (one model → three outputs)
